@@ -1,0 +1,14 @@
+node_modules/
+dist/
+target/
+backend/target/
+frontend/node_modules/
+.env
+backend/.env
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+npm-debug.log*
+*.tsbuildinfo
+Thumbs.db
+.DS_Store
