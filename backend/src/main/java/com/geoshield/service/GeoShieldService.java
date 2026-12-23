@@ -243,9 +243,9 @@ public class GeoShieldService {
     private List<Map<String, Object>> sensorHealth(Map<String, Object> a, Map<String, Object> b, String communication) {
         List<Map<String, Object>> values = new ArrayList<>();
         addHealth(values, "Location A MPU6050", sensorStatus(a, "mpu6050", true));
-        addHealth(values, "Location A vibration sensor", "UNVERIFIED");
+        addHealth(values, "Location A vibration sensor", "UNVERIFIED", vibrationDetail(a.get("vibration")));
         addHealth(values, "Location B MPU6050", sensorStatus(b, "mpu6050", true));
-        addHealth(values, "Location B vibration sensor", "UNVERIFIED");
+        addHealth(values, "Location B vibration sensor", "UNVERIFIED", vibrationDetail(b.get("vibration")));
         addHealth(values, "Location A Wi-Fi", sensorStatus(a, "wifi", false));
         addHealth(values, "Location B Wi-Fi", sensorStatus(b, "wifi", false));
         addHealth(values, "ESP32 Device 1", String.valueOf(a.get("connectionStatus")));
@@ -262,10 +262,27 @@ public class GeoShieldService {
     }
 
     private void addHealth(List<Map<String, Object>> target, String name, String status) {
+        addHealth(target, name, status, null);
+    }
+
+    private void addHealth(List<Map<String, Object>> target, String name, String status, String detail) {
         Map<String, Object> item = new LinkedHashMap<>();
         item.put("name", name);
         item.put("status", status);
+        if (detail != null) item.put("detail", detail);
         target.add(item);
+    }
+
+    private String vibrationDetail(Object value) {
+        if (!(value instanceof Number number)) {
+            return "No recent V1 signal; sensor health is not independently reported.";
+        }
+        String input = switch (number.intValue()) {
+            case 0 -> "CLEAR";
+            case 1 -> "DETECTED";
+            default -> "UNKNOWN";
+        };
+        return "Latest V1 input: " + input + "; sensor health is not independently reported.";
     }
 
     public Map<String, Object> apiHealth() {

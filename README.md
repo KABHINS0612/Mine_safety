@@ -1,41 +1,69 @@
 # GeoShield
 
-GeoShield is a responsive monitoring prototype for two independent ESP32 nodes. The project is split into a React frontend and a Java Spring Boot backend. Blynk Auth Tokens stay in the backend environment; Live Hardware mode never substitutes simulated values when a device, API, or backend is unavailable.
+GeoShield is a mine-safety monitoring prototype for two ESP32 sensor nodes. It combines a React dashboard with a Spring Boot service that reads device data from Blynk Cloud and stores readings and event history in SQLite.
 
-Movement values are shown as raw V0 readings because no unit or displacement datastream is configured. Prototype thresholds are configurable and are not certified mine-safety limits.
+> **Safety notice:** GeoShield is a prototype, not a certified mine-safety system. Configure and validate thresholds for your hardware and environment. Do not rely on it as the sole means of detecting hazards.
 
-## Project layout
+## What it includes
 
-- `frontend/` contains the React, TypeScript, and Vite dashboard.
-- `backend/` contains the Spring Boot API, Blynk integration, and SQLite database configuration.
-- `backend/data/geoshield.sqlite` is created at runtime and persists readings and event histories.
+- **Location A and Location B:** separate device status, sensor readings, and histories.
+- **Overall status:** combines both locations and prioritizes danger and warning conditions over connection status.
+- **History and reports:** stores timestamped readings and vibration, alert, buzzer, and connection events; supports CSV exports.
+- **Sensor health:** reports MPU6050 and Wi-Fi status. Vibration sensor health is marked **UNVERIFIED** because the device does not provide an independent health signal.
+- **Live and demo views:** Live Hardware uses backend data only. Demo Mode is a labeled simulator and does not add simulated data to live history.
+
+## Project structure
+
+| Path | Contents |
+| --- | --- |
+| `frontend/` | React, TypeScript, and Vite dashboard |
+| `backend/` | Spring Boot API, Blynk integration, and SQLite persistence |
+| `backend/.env.example` | Backend configuration template |
+| `backend/data/` | Runtime SQLite database location; database files are ignored by Git |
+| `ESP32/Person1/Person1.ino` | Location A firmware sketch |
+| `ESP32/Person2/Person2.ino` | Location B firmware sketch |
 
 ## Requirements
 
-- Java Development Kit (JDK) 17 or later
+- JDK 17 or later
 - Apache Maven 3.9 or later
-- Node.js 20 LTS or later with npm
-- Internet access from the Java backend to Blynk Cloud
-- One Blynk device and one ESP32 per template
+- Node.js 20 LTS or later and npm
+- Internet access from the backend to Blynk Cloud
+- Two ESP32 devices, one assigned to each Blynk template
 
-## Install and run
+## Run locally
 
-Copy the backend environment template:
+### 1. Configure the backend
+
+From the project root, copy the example environment file:
 
 ```powershell
-Copy-Item backend/.env.example backend/.env
+Copy-Item backend\.env.example backend\.env
 ```
 
-Edit `backend/.env` and set the newly generated token for each corresponding device. Never put tokens in frontend files or commit `backend/.env`.
+Edit `backend\.env` and set a newly generated Auth Token for each device:
 
-Start the backend in one terminal:
+```dotenv
+BLYNK_LOCATION_A_TOKEN=your_location_a_token
+BLYNK_LOCATION_B_TOKEN=your_location_b_token
+```
+
+Keep tokens private. Do not commit `backend\.env`, put tokens in frontend files, or share tokens in firmware checked into source control.
+
+### 2. Start the backend
+
+Run these commands from the `backend` directory so Spring Boot loads `backend\.env`:
 
 ```powershell
 cd backend
 mvn spring-boot:run
 ```
 
-Start the frontend in a second terminal:
+The API listens on port `8080`. SQLite data is stored under `backend/data/`.
+
+### 3. Start the frontend
+
+In another terminal, from the project root:
 
 ```powershell
 cd frontend
@@ -43,89 +71,79 @@ npm.cmd install
 npm.cmd run dev
 ```
 
-Open the Vite URL printed in the terminal, normally `http://localhost:5173`. Vite proxies `/api` requests to Spring Boot on port `8080`. The Java process loads `backend/.env` when started from the `backend` directory. SQLite is stored under `backend/data/`.
+Open the Vite URL shown in the terminal (usually `http://localhost:5173`). Vite proxies `/api` requests to the backend.
 
-Build checks:
+## Connect Blynk and ESP32 devices
 
-```powershell
-# From backend/
-mvn clean package
-
-# From frontend/
-npm.cmd run build
-```
-
-For deployment, serve the built frontend and reverse-proxy its `/api` path to the Java backend on the same origin. Keep `.env` and the SQLite database outside the public web root.
-
-## Blynk setup
-
-Create or confirm these two separate templates and keep exactly one device assigned to each:
+Create two separate Blynk templates and assign one device to each:
 
 | GeoShield location | Template ID | Backend token variable |
 | --- | --- | --- |
 | Location A / Device 1 | `TMPL3trqQzAP6` | `BLYNK_LOCATION_A_TOKEN` |
 | Location B / Device 2 | `TMPL3uaWFVMS4` | `BLYNK_LOCATION_B_TOKEN` |
 
-Configure these datastreams in both templates:
+Configure these datastreams on both templates:
 
-| Pin | Name | Type | Expected meaning |
+| Pin | Name | Type | Meaning |
 | --- | --- | --- | --- |
-| V0 | Movement Value | Double | Raw movement reading from the prototype |
+| V0 | Movement Value | Double | Raw movement reading; no unit or displacement is configured |
 | V1 | Vibration Alert | Integer | `0` clear, `1` detected |
 | V2 | Buzzer Status | Integer | `0` off, `1` on |
-| V3 | WiFi Status | Integer | `0` unavailable, `1` connected |
-| V4 | MPU6050 Status | Integer | `0` sensor error/offline, `1` sensor ready |
+| V3 | Wi-Fi Status | Integer | `0` unavailable, `1` connected |
+| V4 | MPU6050 Status | Integer | `0` unavailable/error, `1` ready |
 | V5 | Person Movement | Integer | `0` no movement, `1` movement detected |
 
-For each ESP32, use that device's template ID, device name, and newly generated Auth Token in its private firmware/build configuration. Publish the actual hardware values to V0–V5, update V3 from the network state and V4 from successful MPU6050 initialization, and periodically refresh values so stale readings can be detected. Enter each device's same regenerated token only into its matching backend environment variable. Keep the A and B tokens separate.
+Open and flash each sketch independently:
 
-Spring Boot independently calls the supported HTTPS API for each device:
+1. Open `ESP32/Person1/Person1.ino` for Location A or `ESP32/Person2/Person2.ino` for Location B.
+2. Set the Wi-Fi name/password and the matching device's Blynk Auth Token in that sketch.
+3. Install the Arduino libraries **Blynk**, **Adafruit MPU6050**, **Adafruit Unified Sensor**, and **LiquidCrystal_I2C**.
+4. Flash the sketch and confirm it periodically publishes V0–V5. Set V3 from Wi-Fi connectivity and V4 from MPU6050 initialization.
+5. Add the same device token to only its corresponding backend environment variable.
 
-- `GET https://blynk.cloud/external/api/isHardwareConnected?token=...`
-- `GET https://blynk.cloud/external/api/get?token=...&v0&v1&v2&v3&v4&v5`
+The backend checks device connectivity and reads the configured pins using Blynk's HTTPS API. It does not expose tokens to the browser or log token-bearing URLs. A configured-token flag does not prove that a token is valid; verify that each location reports online and matches its own device readings.
 
-The multi-pin response is parsed by pin key. See Blynk's official [Get Multiple Datastream Values](https://docs.blynk.io/en/blynk.cloud/device-https-api/get-multiple-datastream-values) and [Is Device Connected](https://docs.blynk.io/en/blynk.cloud/device-https-api/is-device-connected) references. The device Auth Token authenticates the API request; the template ID is retained in backend mapping and health output, not sent as an API credential. The server never returns tokens to the browser or logs token-bearing URLs.
+### Prototype limits
 
-The vibration datastream has no independent sensor-health pin, so the dashboard shows each vibration sensor as **UNVERIFIED** even when V1 is zero. Displacement is not inferred from movement; integration remains unconfigured until a separate calibrated datastream is created.
+- V1 reports vibration detection, not vibration-sensor hardware health. Without a separate health datastream, the dashboard correctly shows vibration health as **UNVERIFIED** and displays the latest V1 input separately.
+- V0 is shown as a raw reading. Displacement is not inferred; calibration and a separate datastream are needed before reporting it.
+- The default movement thresholds are prototype values, not regulatory or certified safety limits.
 
-## Thresholds and statuses
+## Configuration and status behavior
 
-Initial `.env` values are configurable prototype settings:
+The example backend configuration includes these defaults:
 
-- `MOVEMENT_WARNING_THRESHOLD=0.65`
-- `MOVEMENT_DANGER_THRESHOLD=1.5`
-- `POLL_INTERVAL_MS=5000`
-- `REQUEST_TIMEOUT_MS=8000`
-- `STALE_AFTER_MS=30000`
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `MOVEMENT_WARNING_THRESHOLD` | `0.65` | Warning threshold |
+| `MOVEMENT_DANGER_THRESHOLD` | `1.5` | Danger threshold |
+| `POLL_INTERVAL_MS` | `5000` | Blynk polling interval |
+| `REQUEST_TIMEOUT_MS` | `8000` | Blynk request timeout |
+| `STALE_AFTER_MS` | `30000` | Reading staleness limit |
 
-Calibrate thresholds for the prototype; these are not regulatory or certified safety limits. Overall status priority is DANGER, WARNING, SENSOR ERROR, OFFLINE, then NORMAL. Stale or missing required signals cannot show NORMAL. A last observed danger or warning remains higher priority than connectivity status so an outage does not silently hide it.
+Overall status priority is **DANGER**, **WARNING**, **SENSOR ERROR**, **OFFLINE**, then **NORMAL**. Missing or stale required signals cannot produce a normal status. A previously observed danger or warning remains higher priority than connectivity status.
 
-## Modes
+## API reference
 
-- **Live Hardware** is the default and uses backend data only. Missing hardware/backend readings stay unavailable and are never simulated.
-- **Demo Mode** is an explicit, labeled frontend simulator with Normal, Warning, and Danger scenarios. Demo values are not written to SQLite or mixed with live history. Demo exports use a `geoshield-demo-*` filename.
-
-## API routes
-
-Spring Boot serves these endpoints on port `8080`:
+The Spring Boot API runs on port `8080`:
 
 | Route | Purpose |
 | --- | --- |
-| `GET /api/status` | Overall status, both locations, recent readings, and event summaries |
-| `GET /api/location-a` | Location A latest reading and connection state |
-| `GET /api/location-b` | Location B latest reading and connection state |
-| `GET /api/history?date=YYYY-MM-DD&location=A` | Stored sensor readings; optional date/location/limit filters |
-| `GET /api/vibrations` | Vibration transition records |
+| `GET /api/status` | Overall status, both locations, latest readings, and event summaries |
+| `GET /api/location-a` | Latest Location A reading and connection state |
+| `GET /api/location-b` | Latest Location B reading and connection state |
+| `GET /api/history?date=YYYY-MM-DD&location=A` | Stored sensor readings; supports optional date, location, and limit filters |
+| `GET /api/vibrations` | Vibration transition history |
 | `GET /api/alerts` | Alert history |
-| `GET /api/buzzer-history` | Buzzer transition records |
-| `GET /api/health` | Template IDs, token-configured flags, and connection status; never tokens |
-| `GET /api/export/csv?type=readings` | Stored readings, vibration, alert, or buzzer CSV with optional date/location filters |
+| `GET /api/buzzer-history` | Buzzer transition history |
+| `GET /api/health` | Template IDs, token-configured flags, and connection status; never returns tokens |
+| `GET /api/export/csv?type=readings` | CSV export for readings, vibrations, alerts, or buzzer events; supports optional date/location filters |
 
-Vibration and buzzer records open and close only on state transitions, avoiding duplicate events during polling. Readings are timestamped in UTC. The database stores readings, vibration events, alerts, buzzer history, device connection transitions, and current device states.
+Event histories record state transitions rather than duplicate entries on every poll. Reading timestamps are stored in UTC.
 
-## Verify each device independently
+## Verify the device connections
 
-After setting both tokens and starting the services, run these in PowerShell:
+After configuring both tokens and starting the backend, run in PowerShell:
 
 ```powershell
 Invoke-RestMethod http://localhost:8080/api/health | ConvertTo-Json -Depth 5
@@ -133,4 +151,25 @@ Invoke-RestMethod http://localhost:8080/api/location-a | ConvertTo-Json -Depth 5
 Invoke-RestMethod http://localhost:8080/api/location-b | ConvertTo-Json -Depth 5
 ```
 
-Confirm Location A reports the values from Device 1 and Location B reports Device 2. A configured-token flag alone does not validate the token; each location must report ONLINE and match its own Blynk datastreams. Live device tokens were not supplied with this project, so that end-to-end hardware check must be performed after setup.
+Confirm Location A reports Device 1 and Location B reports Device 2. Live hardware verification requires valid device tokens and connected ESP32 devices.
+
+## Build
+
+Run each command from its project directory:
+
+```powershell
+# backend/
+mvn clean package
+
+# frontend/
+npm.cmd run build
+```
+
+## Deployment
+
+Serve the built frontend and reverse-proxy its `/api` path to the Java backend on the same origin. Keep environment files and the SQLite database outside the public web root.
+
+## Blynk API references
+
+- [Get Multiple Datastream Values](https://docs.blynk.io/en/blynk.cloud/device-https-api/get-multiple-datastream-values)
+- [Is Device Connected](https://docs.blynk.io/en/blynk.cloud/device-https-api/is-device-connected)

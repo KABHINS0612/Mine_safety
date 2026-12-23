@@ -67,8 +67,8 @@ function demoPayload(scenario: 'NORMAL' | 'WARNING' | 'DANGER'): StatusPayload {
     alerts: scenario === 'NORMAL' ? [] : [{ id: 'DEMO-001', occurredAt: now, location: scenario === 'DANGER' ? 'A' : 'B', type: 'Movement threshold', severity: scenario, value: values[scenario === 'DANGER' ? 0 : 1], description: 'Simulated threshold event' }],
     buzzerHistory: scenario === 'DANGER' ? [{ location: 'A', turnedOnAt: now, turnedOffAt: null, durationSeconds: null, reason: 'Simulated danger threshold' }] : [],
     sensorHealth: [
-      { name: 'Location A MPU6050', status: 'ONLINE' }, { name: 'Location A vibration input', status: 'UNVERIFIED' },
-      { name: 'Location B MPU6050', status: 'ONLINE' }, { name: 'Location B vibration input', status: 'UNVERIFIED' },
+      { name: 'Location A MPU6050', status: 'ONLINE' }, { name: 'Location A vibration input', status: 'UNVERIFIED', detail: `Latest V1 input: ${scenario === 'NORMAL' ? 'CLEAR' : 'DETECTED'}; sensor health is not independently reported.` },
+      { name: 'Location B MPU6050', status: 'ONLINE' }, { name: 'Location B vibration input', status: 'UNVERIFIED', detail: 'Latest V1 input: CLEAR; sensor health is not independently reported.' },
       { name: 'Location A Wi-Fi', status: 'ONLINE' }, { name: 'Location B Wi-Fi', status: 'ONLINE' },
       { name: 'ESP32 Device 1', status: 'ONLINE' }, { name: 'ESP32 Device 2', status: 'ONLINE' },
       { name: 'Blynk API', status: 'ONLINE' },
@@ -263,7 +263,26 @@ function App() {
 
           {section === 'overview' && <>
             <section className={`system-status status-${overall.toLowerCase().replace(' ', '-')}`} aria-live="polite">
-              <div className="status-icon"><StateIcon size={23} /></div><div className="status-copy"><div className="status-kicker">OVERALL SYSTEM STATUS</div><h2>{state.label}</h2><p>{state.note}</p></div><div className="status-side"><span className="status-rule">PRIORITY · DANGER FIRST</span><strong>{loading && !data ? 'WAITING FOR DATA' : demoMode ? 'DEMO SIGNAL ACTIVE' : data?.communicationStatus === 'ONLINE' ? 'TELEMETRY RECEIVED' : 'AWAITING TELEMETRY'}</strong></div>
+              <div className="status-main">
+                <div className="status-icon"><StateIcon size={25} /></div>
+                <div className="status-copy">
+                  <div className="status-kicker">OVERALL SYSTEM STATUS</div>
+                  <h2>{state.label}</h2>
+                  <p>{state.note}</p>
+                  <div className="status-side">
+                    <span className="status-rule">PRIORITY · DANGER FIRST</span>
+                    <strong>{loading && !data ? 'WAITING FOR DATA' : demoMode ? 'DEMO SIGNAL ACTIVE' : data?.communicationStatus === 'ONLINE' ? 'TELEMETRY RECEIVED' : 'AWAITING TELEMETRY'}</strong>
+                  </div>
+                </div>
+              </div>
+              <div className="status-visual" aria-hidden="true">
+                <div className="visual-orbit visual-orbit-outer" />
+                <div className="visual-orbit visual-orbit-inner" />
+                <div className="visual-core"><Activity size={26} strokeWidth={1.8} /></div>
+                <span className="visual-node visual-node-a"><MapPin size={14} /></span>
+                <span className="visual-node visual-node-b"><MapPin size={14} /></span>
+                <span className="visual-caption">LIVE MONITORING · 02 NODES</span>
+              </div>
             </section>
 
             <div className="section-title"><div><h3>Monitoring locations</h3><span>Independent device telemetry · 5 second polling</span></div><span className="template-badge"><Radio size={13} /> 2 NODES</span></div>
@@ -317,7 +336,7 @@ function defaultHealth(locations: { A: LocationReading; B: LocationReading }, ap
 }
 
 function HealthList({ items }: { items: { name: string; status: LinkState; detail?: string }[] }) {
-  return <div className="health-list">{items.map((item) => <div className="health-row" key={item.name}><span className="health-name"><span className={`health-dot health-${item.status.toLowerCase()}`} />{item.name}</span><span className={`health-status health-text-${item.status.toLowerCase()}`}>{item.status}</span></div>)}</div>;
+  return <div className="health-list">{items.map((item) => <div className="health-row" key={item.name}><span className="health-name"><span className={`health-dot health-${item.status.toLowerCase()}`} /><span className="health-copy"><span>{item.name}</span>{item.detail && <small className="health-detail">{item.detail}</small>}</span></span><span className={`health-status health-text-${item.status.toLowerCase()}`}>{item.status}</span></div>)}</div>;
 }
 
 function RecordsSection({ section, data, onView }: { section: 'alerts' | 'vibrations' | 'buzzers'; data: StatusPayload | null; onView: () => void }) {
@@ -364,7 +383,8 @@ function EventTable({ section, items, empty }: { section: 'vibrations' | 'alerts
 
 function formatCell(value: EventRecord[string], key: string) {
   if (value === null || value === undefined || value === '') return '—';
-  if (key.toLowerCase().includes('at') && typeof value === 'string') return new Date(value).toLocaleString();
+  if (key === 'location' && typeof value === 'string' && !value.startsWith('Location ')) return `Location ${value}`;
+  if (key.toLowerCase().endsWith('at') && typeof value === 'string') return new Date(value).toLocaleString();
   if (key === 'durationSeconds') return `${value}s`;
   if (key === 'severity') return <span className={`severity severity-${String(value).toLowerCase()}`}>{String(value)}</span>;
   return String(value);
