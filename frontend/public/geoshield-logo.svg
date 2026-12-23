@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="shield" x1="13" y1="8" x2="53" y2="56" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#3478F6"/>
+      <stop offset="1" stop-color="#0C1E3C"/>
+    </linearGradient>
+    <clipPath id="shield-shape">
+      <path d="M32 4.5 53 12v16.2c0 12.9-8.1 24.7-21 31.3-12.9-6.6-21-18.4-21-31.3V12L32 4.5Z"/>
+    </clipPath>
+  </defs>
+  <path d="M32 4.5 53 12v16.2c0 12.9-8.1 24.7-21 31.3-12.9-6.6-21-18.4-21-31.3V12L32 4.5Z" fill="url(#shield)" stroke="#B8DFFF" stroke-width="1.5"/>
+  <g clip-path="url(#shield-shape)" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M10 22c8-6 15-6.2 22-.8 7 5.4 14 5.2 23-1.6" stroke="#A8D9FF" stroke-opacity=".62" stroke-width="1.5"/>
+    <path d="M9 28c8-5.8 15-6 22-.7 7 5.3 14 5.1 24-1.5" stroke="#A8D9FF" stroke-opacity=".38" stroke-width="1.5"/>
+    <path d="M15 34h9l4-7 7 15 5-9h9" stroke="#EAF8FF" stroke-width="3"/>
+    <path d="M14 45c7-5.5 13-6.4 19-2.8 6 3.6 12 2.8 18-2.2" stroke="#71DBFF" stroke-opacity=".9" stroke-width="1.8"/>
+    <circle cx="49" cy="33" r="2" fill="#71DBFF" stroke="none"/>
+  </g>
+</svg>

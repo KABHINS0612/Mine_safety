@@ -81,15 +81,15 @@ select:focus-visible {
 }
 
 .brand-mark {
-  display: grid;
-  width: 39px;
-  height: 39px;
+  display: block;
+  width: 42px;
+  height: 42px;
   flex: 0 0 auto;
-  place-items: center;
   border: 1px solid rgb(180 204 255 / 45%);
   border-radius: 11px;
   background: linear-gradient(145deg, #f8faff, #dce7ff);
-  color: #2759d9;
+  object-fit: contain;
+  padding: 2px;
 }
 
 .brand-name {

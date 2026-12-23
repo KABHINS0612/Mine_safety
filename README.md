@@ -1,5 +1,7 @@
 # GeoShield
 
+![GeoShield logo](frontend/public/geoshield-logo.svg)
+
 GeoShield is a mine-safety monitoring prototype for two ESP32 sensor nodes. It combines a React dashboard with a Spring Boot service that reads device data from Blynk Cloud and stores readings and event history in SQLite.
 
 > **Safety notice:** GeoShield is a prototype, not a certified mine-safety system. Configure and validate thresholds for your hardware and environment. Do not rely on it as the sole means of detecting hazards.

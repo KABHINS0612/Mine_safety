@@ -230,7 +230,7 @@ function App() {
     <div className="app-shell">
       <aside className={`sidebar ${mobileNavOpen ? 'sidebar-open' : ''}`}>
         <div className="brand-lockup">
-          <div className="brand-mark"><Activity size={21} strokeWidth={2.2} /></div>
+          <img className="brand-mark" src="/geoshield-logo.svg" alt="" />
           <div><div className="brand-name">GeoShield</div><div className="brand-caption">Ground Deformation Assessment for Mine Safety</div></div>
           <button className="icon-button mobile-close" aria-label="Close navigation" onClick={() => setMobileNavOpen(false)}><X size={18} /></button>
         </div>
