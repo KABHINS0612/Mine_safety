@@ -20,7 +20,6 @@ GeoShield is a mine-safety monitoring prototype for two ESP32 sensor nodes. It c
 | --- | --- |
 | `frontend/` | React, TypeScript, and Vite dashboard |
 | `backend/` | Spring Boot API, Blynk integration, and SQLite persistence |
-| `backend/.env.example` | Backend configuration template |
 | `backend/data/` | Runtime SQLite database location; database files are ignored by Git |
 | `ESP32/Person1/Person1.ino` | Location A firmware sketch |
 | `ESP32/Person2/Person2.ino` | Location B firmware sketch |
@@ -37,24 +36,18 @@ GeoShield is a mine-safety monitoring prototype for two ESP32 sensor nodes. It c
 
 ### 1. Configure the backend
 
-From the project root, copy the example environment file:
-
-```powershell
-Copy-Item backend\.env.example backend\.env
-```
-
-Edit `backend\.env` and set a newly generated Auth Token for each device:
+From the project root, create `backend/.env` and set a newly generated Auth Token for each device:
 
 ```dotenv
 BLYNK_LOCATION_A_TOKEN=your_location_a_token
 BLYNK_LOCATION_B_TOKEN=your_location_b_token
 ```
 
-Keep tokens private. Do not commit `backend\.env`, put tokens in frontend files, or share tokens in firmware checked into source control.
+Keep tokens private. The file is ignored by Git. Do not put tokens in frontend files or share them in firmware checked into source control.
 
 ### 2. Start the backend
 
-Run these commands from the `backend` directory so Spring Boot loads `backend\.env`:
+Run these commands from the `backend` directory so Spring Boot loads `backend/.env`:
 
 ```powershell
 cd backend
@@ -113,7 +106,7 @@ The backend checks device connectivity and reads the configured pins using Blynk
 
 ## Configuration and status behavior
 
-The example backend configuration includes these defaults:
+These backend variables default to the following values when not overridden:
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
